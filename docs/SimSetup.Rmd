@@ -694,6 +694,7 @@ how do ecodata and rpath species lists compare?
 ecodatspp <- ecodata::species_groupings |> dplyr::select(SVSPP, COMNAME, NESPP3, Fed.Managed, RPATH, SOE.24) |> dplyr::distinct() 
 
 # |> dplyr::filter(!is.na(Fed.Managed)) |> print(n=Inf)
+load(url('https://github.com/NOAA-EDAB/Rpathdata/blob/dd034d1573f79ce011c01054bdc017e241e7857e/data/Species_codes.RData?raw=true'))
 
 rpathspp <- spp |> dplyr::select(SVSPP, COMNAME, NESPP3, MANAGE, Rpath = RPATH, Feeding.guild) |> dplyr::distinct() 
 
@@ -747,14 +748,15 @@ Overall the benthos are fine, surflam and ocean quahog sum to almost the same th
 
 Benthivores are the right order of magnitude but maybe a bit high compared to ecodata MAFMC managed benthivores. Also tilefish aren't modeled separately and are showing up as other benthivores.
 
-Piscivore landings (18615) are too low compared to ecodata (27905). I've included the dogfish landings in MAFMC for Rpath but they are listed as JOINT in ecodata so its even lower in the model The US only landings in ecodata are lower than what is in the model (11482), so it isn't just NAFO got left out of the Rpath pull. 
+Ecodata has about 10000 more tons of MAFMC managed piscivores and 7000 more tons of MAFMC managed planktivores than the new pull, with the difference possibly being foreign landigns?
 
-Planktivore landings in Rpath (9562) are closer to US landings in ecodata (7163) than total MAFMC managed landings (15115).
+Piscivore landings (15979) are too low compared to ecodata (27905). I've included the dogfish landings in MAFMC for Rpath but they are listed as JOINT in ecodata so its even lower in the model The US only landings in ecodata are lower than what is in the model (11482), so it isn't just NAFO got left out of the Rpath pull. 
+
+Planktivore landings in Rpath (9205) are closer to US MAFMC planktivore landings in ecodata (7163) than total MAFMC managed planktivore landings (15115).
 
 I don't think this is getting garbled when the Rpath codes are added, I checked that below.
 
-I think the original pull needs checking but I don't have the code for that. It was likely in an olderversion of comlandr.
-
+The last thing to check is NAFO landings in the ecodata pull vs the new one for Rpath. Are they different?
 
 
 ### Update discards
