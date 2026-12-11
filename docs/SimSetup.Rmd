@@ -777,29 +777,112 @@ MAB.rpath.params$model[Group == 'SpinyDogfish', `SM Mesh.disc` := `SM Mesh` * 2.
 The MAB Rpath model did not previously consider dead recreational releases, which would be included under discards. Not yet done.
 
 
+### New model with updated catch data and also balanced
 
+```{r}
+
+# no discards model? has nonzero discards
+load(url("https://github.com/sgaichas/MAB-Rpath/raw/main/outputs/MAB_params_Rpath_2026.RData"))
+load(url("https://github.com/sgaichas/MAB-Rpath/raw/main/outputs/MAB_Rpath_2026.RData"))
+
+MAB <- Rpath::rpath(MAB.rpath.params) # gives same object as MAB.rpath loaded above
+```
 
 
 This is the model structure, including fleets.
 
-One strange thing is the HMS Fleet has 0 catch so it breaks the plotting function--THIS WAS DUE TO A BUG in `MAB_landings.R`, NOW FIXED.
-
 ```{r, fig.asp=1}
 #visualize a group
-# the all-0 HMS Fleet breaks this plotting function
-# add small HMS Fleet catch for HMS
-#hms_catch<-c(rep(0,14),0.003,rep(0,39),rep(NA,12))
-#MAB.rpath.params$model[,"HMS Fleet":=hms_catch]
 
-#MAB2 <- Rpath::rpath(MAB.rpath.params)
-
-#Rpath::webplot(MAB, labels=T, fleets=T, highlight = 'SummerFlounder') #fleets not working in MAB plot
+Rpath::webplot(MAB, labels=T, fleets=T, highlight = 'SummerFlounder') 
 
 #Rpath::ggwebplot(MAB, labels=T, fleets=T)
 
 ```
 
 
+### Visualize catches in updated model; landings first
 
+Now dominated by menhaden purse seine landings, as expected and consistent with ecodata MAB landings indicators
 
+```{r, fig.asp=2}
+#plot(MAB$Landings[,1])
 
+MABlandings <- tibble::as_tibble(MAB$Landings, rownames = "Group") |>
+  tidyr::pivot_longer(cols = -Group, names_to = "Fleet", values_to = "Landings")
+
+MABdiscards <- tibble::as_tibble(MAB$Discards, rownames = "Group") |>
+  tidyr::pivot_longer(cols = -Group, names_to = "Fleet", values_to = "Discards")
+
+ggplot2::ggplot(MABlandings, ggplot2::aes(x = Fleet, y = Landings)) +
+  ggplot2::geom_bar(stat = "identity") +
+  ggplot2::facet_wrap(~Group) +
+  ggplot2::coord_flip()
+  
+```
+
+Model landings by MAFMC guild only:
+
+```{r}
+# latest version
+#pak::pak("noaa-edab/ecodata")
+
+MAFMCland <- MABlandings |>
+  dplyr::filter(Group %in% c('SummerFlounder', 'Scup', 'Butterfish', 'SpinyDogfish',
+                                     'BlackSeaBass', 'Bluefish', 'AtlMackerel', 'Loligo',
+                                     'Illex', 'SurfClam', 'OceanQuahog')) |>
+  dplyr::mutate(Guild = dplyr::case_when(Group %in% c('SurfClam', 'OceanQuahog') ~ "Benthos",
+                                         Group %in% c('Scup','BlackSeaBass') ~ "Benthivore",
+                                         Group %in% c('AtlMackerel','Butterfish') ~ "Planktivore",
+                                         Group %in% c('SummerFlounder','SpinyDogfish','Bluefish',
+                                                      'Loligo','Illex') ~ "Piscivore",
+                                         TRUE ~ "Other"))
+
+ggplot2::ggplot(MAFMCland, ggplot2::aes(x = Fleet, y = Landings)) +
+  ggplot2::geom_bar(stat = "identity") +
+  ggplot2::facet_wrap(~Guild) +
+  ggplot2::coord_flip()
+
+MABcomdat <- ecodata::comdat |>
+  dplyr::filter(EPU=="MAB",
+                Time>1980)
+```
+
+The groupings 
+
+```{r}
+flextable::flextable(MAFMCland |> dplyr::group_by(Guild, Group) |> dplyr::summarise())
+```
+
+### Discards in the updated model
+
+The only change I made was to increase discards for spiny dogfish; with no changes to try to interpret recreational discards having dogfish dominate commercial discards seems reasonable. 
+
+```{r, fig.asp=2}
+ggplot2::ggplot(MABdiscards, ggplot2::aes(x = Fleet, y = Discards)) +
+  ggplot2::geom_bar(stat = "identity") +
+  ggplot2::facet_wrap(~Group) +
+  ggplot2::coord_flip()
+
+```
+
+MAFMC managed discards by guild. Very small and primarily from small mesh, but adjusted for spiny dogfish. Rec will have to be added later.
+
+```{r}
+
+MAFMCdisc <- MABdiscards |>
+  dplyr::filter(Group %in% c('SummerFlounder', 'Scup', 'Butterfish', 'SpinyDogfish',
+                                     'BlackSeaBass', 'Bluefish', 'AtlMackerel', 'Loligo',
+                                     'Illex', 'SurfClam', 'OceanQuahog')) |>
+  dplyr::mutate(Guild = dplyr::case_when(Group %in% c('SurfClam', 'OceanQuahog') ~ "Benthos",
+                                         Group %in% c('Scup','BlackSeaBass') ~ "Benthivore",
+                                         Group %in% c('AtlMackerel','Butterfish') ~ "Planktivore",
+                                         Group %in% c('SummerFlounder','SpinyDogfish','Bluefish',
+                                                      'Loligo','Illex') ~ "Piscivore",
+                                         TRUE ~ "Other"))
+
+ggplot2::ggplot(MAFMCdisc, ggplot2::aes(x = Fleet, y = Discards)) +
+  ggplot2::geom_bar(stat = "identity") +
+  ggplot2::facet_wrap(~Guild) +
+  ggplot2::coord_flip()
+```
